@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 
@@ -26,6 +26,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // Tracks the signed-in user id so refocus/token-refresh events for the SAME
+  // user don't flip `loading` back on (pages show a full-screen spinner while
+  // loading, which unmounts their forms and wipes whatever was typed).
+  const currentUserIdRef = useRef<string | null>(null);
   const fetchRole = useCallback(async (userId: string) => {
     try {
       const { data, error } = await supabase
@@ -57,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       setSession(s);
       setUser(s?.user ?? null);
+      currentUserIdRef.current = s?.user?.id ?? null;
       if (s?.user) {
         fetchRole(s.user.id);
       } else {
@@ -72,6 +77,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, s) => {
       console.log("Auth event:", event, !!s);
+      const newId = s?.user?.id ?? null;
+      if (newId && newId === currentUserIdRef.current) {
+        // Same user (tab refocus, TOKEN_REFRESHED, etc.): refresh the session
+        // but keep the existing user object, role and loading state untouched.
+        setSession(s);
+        return;
+      }
+      currentUserIdRef.current = newId;
       setSession(s);
       setUser(s?.user ?? null);
       if (s?.user) {
