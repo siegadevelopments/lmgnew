@@ -353,7 +353,7 @@ export const articleBySlugQueryOptions = (slug: string) =>
         // Try exact match first
         const { data: exactMatch } = await supabase
           .from("articles")
-          .select("*, vendor_profiles(representative_name, store_name)")
+          .select("*, vendor_profiles(store_name)")
           .eq("slug", decodedSlug)
           .maybeSingle();
 
@@ -363,7 +363,7 @@ export const articleBySlugQueryOptions = (slug: string) =>
         const sanitizedSlug = decodedSlug.replace(/[—–-]/g, '%');
         const { data: fallbackMatch } = await supabase
           .from("articles")
-          .select("*, vendor_profiles(representative_name, store_name)")
+          .select("*, vendor_profiles(store_name)")
           .ilike("slug", sanitizedSlug)
           .limit(1);
 
@@ -378,7 +378,7 @@ export const articleBySlugQueryOptions = (slug: string) =>
         
         const { data: candidates, error } = await supabase
           .from("articles")
-          .select("*, vendor_profiles(representative_name, store_name)")
+          .select("*, vendor_profiles(store_name)")
           .ilike("slug", searchPattern)
           .limit(30);
 
