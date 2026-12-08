@@ -43,7 +43,6 @@ Deno.serve(async (req: Request) => {
 
     const truncatedPrompt = typeof prompt === 'string' ? prompt.substring(0, 1000) : "Wellness lifestyle";
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     
     // 1. Generate clean, photorealistic visual prompt using Gemini 2.5 Flash if available
     let visualPrompt = "";
@@ -123,54 +122,46 @@ STRICT RULES:
       }
     };
 
-    // 1. Try Gemini image models (best quality; Imagen has been retired). Pro first, then Flash.
-    if (GEMINI_API_KEY) {
-      const b64ToBlob = (b64: string, mime: string) =>
-        new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: mime });
-
-      for (const modelName of ["gemini-3-pro-image", "gemini-3.1-flash-image", "gemini-2.5-flash-image"]) {
-        try {
-          console.log(`Attempting image generation with ${modelName}...`);
-          const imageConfig: Record<string, string> = { aspectRatio: aspect_ratio === "1:1" ? "1:1" : "16:9" };
-          if (modelName === "gemini-3-pro-image") imageConfig.imageSize = "2K";
-          const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: visualPrompt }] }],
-                generationConfig: { responseModalities: ["IMAGE"], imageConfig },
-              }),
-            },
-          );
-          if (response.ok) {
-            const parts = (await response.json()).candidates?.[0]?.content?.parts || [];
-            const img = parts.find((p: any) => p.inlineData?.data || p.inline_data?.data);
-            const d = img?.inlineData || img?.inline_data;
-            if (d?.data) {
-              const rawBlob = b64ToBlob(d.data, d.mimeType || d.mime_type || "image/png");
-              const finalBlob = no_watermark ? await stripMetadata(rawBlob) : await watermarkImage(rawBlob, author_id);
-              const publicUrl = await saveImage(finalBlob, folder);
-              console.log(`Successfully generated image with ${modelName}`);
-              return new Response(JSON.stringify({ url: publicUrl }), {
-                headers: { ...corsHeaders, "Content-Type": "application/json" },
-                status: 200,
-              });
-            }
-            errorDetails += `${modelName} returned no image | `;
-          } else {
-            errorDetails += `${modelName} Error (${response.status}): ${(await response.text()).substring(0, 100)}... | `;
+    // 1. Try Cloudflare Workers AI (FLUX.1 schnell) - free daily allowance, no paid model used
+    const CF_AI_TOKEN = Deno.env.get("CLOUDFLARE_AI_TOKEN");
+    const CF_ACCOUNT_ID = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") ||
+      (Deno.env.get("R2_ENDPOINT") || "").match(/https:\/\/([a-f0-9]+)\./)?.[1];
+    if (CF_AI_TOKEN && CF_ACCOUNT_ID) {
+      try {
+        console.log("Attempting image generation with Cloudflare Workers AI FLUX.1 schnell...");
+        const response = await fetch(
+          `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${CF_AI_TOKEN}` },
+            body: JSON.stringify({ prompt: visualPrompt, steps: 8 }),
+          },
+        );
+        if (response.ok) {
+          const b64 = (await response.json()).result?.image;
+          if (b64) {
+            let rawBlob = new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "image/jpeg" });
+            if (aspect_ratio !== "1:1") rawBlob = await cropTo16x9(rawBlob);
+            const finalBlob = no_watermark ? await stripMetadata(rawBlob) : await watermarkImage(rawBlob, author_id);
+            const publicUrl = await saveImage(finalBlob, folder);
+            console.log("Successfully generated image with Cloudflare FLUX.1 schnell");
+            return new Response(JSON.stringify({ url: publicUrl }), {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+              status: 200,
+            });
           }
-        } catch (e: any) {
-          errorDetails += `${modelName} Exception: ${e.message} | `;
+          errorDetails += "Cloudflare returned no image | ";
+        } else {
+          errorDetails += `Cloudflare Error (${response.status}): ${(await response.text()).substring(0, 100)}... | `;
         }
+      } catch (e: any) {
+        errorDetails += `Cloudflare Exception: ${e.message} | `;
       }
     } else {
-      errorDetails += "GEMINI_API_KEY not set | ";
+      errorDetails += "CLOUDFLARE_AI_TOKEN not set | ";
     }
 
-    // 2. Try Pollinations AI (High-Definition FLUX model) - Primary to avoid AI tags
+    // 2. Try Pollinations AI (fallback; now requires an API key so usually fails)
     try {
       console.log(`Attempting image generation with Pollinations FLUX (Primary)...`);
       const seed = Math.floor(Math.random() * 1000000);
@@ -196,67 +187,31 @@ STRICT RULES:
       errorDetails += `Pollinations AI Exception: ${e.message} | `;
     }
 
-    // 3. Try OpenAI gpt-image-1 (Fallback; DALL-E 3 has been retired)
-    if (OPENAI_API_KEY) {
-      try {
-        console.log(`Attempting fallback image generation with OpenAI gpt-image-1...`);
-        const response = await fetch("https://api.openai.com/v1/images/generations", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${OPENAI_API_KEY}`,
-          },
-          body: JSON.stringify({
-            model: "gpt-image-1",
-            prompt: visualPrompt,
-            n: 1,
-            quality: "high",
-            size: aspect_ratio === "1:1" ? "1024x1024" : "1536x1024",
-          }),
-        });
-
-        if (response.ok) {
-          const aiData = await response.json();
-          const item = aiData.data?.[0];
-          let blob: Blob | null = null;
-          if (item?.b64_json) {
-            const bytes = Uint8Array.from(atob(item.b64_json), (c) => c.charCodeAt(0));
-            blob = new Blob([bytes], { type: "image/png" });
-          } else if (item?.url) {
-            blob = await (await fetch(item.url)).blob();
-          }
-          if (blob) {
-            const finalBlob = no_watermark ? await stripMetadata(blob) : await watermarkImage(blob, author_id);
-            const publicUrl = await saveImage(finalBlob, folder);
-            return new Response(JSON.stringify({ url: publicUrl }), {
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-              status: 200,
-            });
-          }
-          errorDetails += "OpenAI returned no image data | ";
-        } else {
-          const errText = await response.text();
-          errorDetails += `OpenAI Error (${response.status}): ${errText.substring(0, 100)}... | `;
-        }
-      } catch (e: any) {
-        errorDetails += `OpenAI Exception: ${e.message} | `;
-      }
-    } else {
-      errorDetails += "OPENAI_API_KEY not set | ";
-    }
-
     throw new Error(`AI generation failed. Details: ${errorDetails}`);
   } catch (error: any) {
     console.error("AI Generation Error:", error.message);
     return new Response(JSON.stringify({ 
       error: error.message,
-      suggestion: "Check your Gemini/OpenAI API keys in Supabase Edge Function secrets."
+      suggestion: "Check CLOUDFLARE_AI_TOKEN in Supabase Edge Function secrets."
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 400,
     });
   }
 });
+
+async function cropTo16x9(imageBlob: Blob): Promise<Blob> {
+  try {
+    const img = await Image.decode(new Uint8Array(await imageBlob.arrayBuffer()));
+    const h = Math.round(img.width * 9 / 16);
+    if (h >= img.height) return imageBlob;
+    img.crop(0, Math.round((img.height - h) / 2), img.width, h);
+    return new Blob([await img.encodeJPEG(95)], { type: "image/jpeg" });
+  } catch (e) {
+    console.error("Crop failed:", e);
+    return imageBlob;
+  }
+}
 
 async function stripMetadata(imageBlob: Blob): Promise<Blob> {
   try {
