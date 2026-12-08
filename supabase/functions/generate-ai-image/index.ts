@@ -149,10 +149,10 @@ STRICT RULES:
       errorDetails += `Pollinations AI Exception: ${e.message} | `;
     }
 
-    // 2. Try OpenAI DALL-E 3 (Fallback)
+    // 2. Try OpenAI gpt-image-1 (Fallback; DALL-E 3 has been retired)
     if (OPENAI_API_KEY) {
       try {
-        console.log(`Attempting fallback image generation with OpenAI DALL-E 3...`);
+        console.log(`Attempting fallback image generation with OpenAI gpt-image-1...`);
         const response = await fetch("https://api.openai.com/v1/images/generations", {
           method: "POST",
           headers: {
@@ -160,25 +160,33 @@ STRICT RULES:
             Authorization: `Bearer ${OPENAI_API_KEY}`,
           },
           body: JSON.stringify({
-            model: "dall-e-3",
+            model: "gpt-image-1",
             prompt: visualPrompt,
             n: 1,
-            quality: "hd",
-            size: aspect_ratio === "1:1" ? "1024x1024" : "1792x1024",
+            quality: "high",
+            size: aspect_ratio === "1:1" ? "1024x1024" : "1536x1024",
           }),
         });
 
         if (response.ok) {
           const aiData = await response.json();
-          const imageUrl = aiData.data[0].url;
-          const imageRes = await fetch(imageUrl);
-          const blob = await imageRes.blob();
-          const finalBlob = no_watermark ? await stripMetadata(blob) : await watermarkImage(blob, author_id);
-          const publicUrl = await saveImage(finalBlob, folder);
-          return new Response(JSON.stringify({ url: publicUrl }), {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-            status: 200,
-          });
+          const item = aiData.data?.[0];
+          let blob: Blob | null = null;
+          if (item?.b64_json) {
+            const bytes = Uint8Array.from(atob(item.b64_json), (c) => c.charCodeAt(0));
+            blob = new Blob([bytes], { type: "image/png" });
+          } else if (item?.url) {
+            blob = await (await fetch(item.url)).blob();
+          }
+          if (blob) {
+            const finalBlob = no_watermark ? await stripMetadata(blob) : await watermarkImage(blob, author_id);
+            const publicUrl = await saveImage(finalBlob, folder);
+            return new Response(JSON.stringify({ url: publicUrl }), {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+              status: 200,
+            });
+          }
+          errorDetails += "OpenAI returned no image data | ";
         } else {
           const errText = await response.text();
           errorDetails += `OpenAI Error (${response.status}): ${errText.substring(0, 100)}... | `;
@@ -190,65 +198,78 @@ STRICT RULES:
       errorDetails += "OPENAI_API_KEY not set | ";
     }
 
-    // 3. Try Gemini Imagen 3 (Fallback - Note: Uses SynthID which may trigger AI tags)
+    // 3. Try Gemini image models (Imagen 3 has been removed from the API)
     if (GEMINI_API_KEY) {
-      try {
-        console.log(`Attempting fallback image generation with Gemini Imagen 3...`);
-        const modelName = "imagen-3.0-generate-002";
-        let response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:predict`,
-          {
-            method: "POST",
-            headers: { 
-              "Content-Type": "application/json",
-              "x-goog-api-key": GEMINI_API_KEY
-            },
-            body: JSON.stringify({
-              instances: [{ prompt: visualPrompt }],
-              parameters: { sampleCount: 1, aspectRatio: aspect_ratio === "1:1" ? "1:1" : "16:9" }
-            }),
-          }
-        );
+      const finish = async (rawBlob: Blob) => {
+        const finalBlob = no_watermark ? await stripMetadata(rawBlob) : await watermarkImage(rawBlob, author_id);
+        const publicUrl = await saveImage(finalBlob, folder);
+        return new Response(JSON.stringify({ url: publicUrl }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        });
+      };
+      const b64ToBlob = (b64: string, mime: string) =>
+        new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: mime });
 
-        if (!response.ok) {
-          // Fallback to imagen-3.0-generate-001
-          response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-001:predict`,
+      // 3a. Imagen 4 (predict API)
+      for (const modelName of ["imagen-4.0-generate-001", "imagen-4.0-fast-generate-001"]) {
+        try {
+          console.log(`Attempting fallback image generation with ${modelName}...`);
+          const response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:predict`,
             {
               method: "POST",
-              headers: { 
-                "Content-Type": "application/json",
-                "x-goog-api-key": GEMINI_API_KEY
-              },
+              headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
               body: JSON.stringify({
                 instances: [{ prompt: visualPrompt }],
-                parameters: { sampleCount: 1, aspectRatio: aspect_ratio === "1:1" ? "1:1" : "16:9" }
+                parameters: { sampleCount: 1, aspectRatio: aspect_ratio === "1:1" ? "1:1" : "16:9" },
               }),
-            }
+            },
           );
-        }
-
-        if (response.ok) {
-          const aiData = await response.json();
-          const prediction = aiData.predictions?.[0];
-          if (prediction?.bytesBase64Encoded) {
-            const base64Data = prediction.bytesBase64Encoded;
-            const mimeType = prediction.mimeType || "image/png";
-            const binaryData = Uint8Array.from(atob(base64Data), (c) => c.charCodeAt(0));
-            const rawBlob = new Blob([binaryData], { type: mimeType });
-            const finalBlob = no_watermark ? await stripMetadata(rawBlob) : await watermarkImage(rawBlob, author_id);
-            const publicUrl = await saveImage(finalBlob, folder);
-            return new Response(JSON.stringify({ url: publicUrl }), {
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-              status: 200,
-            });
+          if (response.ok) {
+            const prediction = (await response.json()).predictions?.[0];
+            if (prediction?.bytesBase64Encoded) {
+              return await finish(b64ToBlob(prediction.bytesBase64Encoded, prediction.mimeType || "image/png"));
+            }
+            errorDetails += `${modelName} returned no image | `;
+          } else {
+            errorDetails += `${modelName} Error (${response.status}): ${(await response.text()).substring(0, 100)}... | `;
           }
+        } catch (e: any) {
+          errorDetails += `${modelName} Exception: ${e.message} | `;
+        }
+      }
+
+      // 3b. Gemini 2.5 Flash Image (generateContent API)
+      try {
+        console.log("Attempting fallback image generation with gemini-2.5-flash-image...");
+        const response = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: visualPrompt }] }],
+              generationConfig: {
+                responseModalities: ["IMAGE"],
+                imageConfig: { aspectRatio: aspect_ratio === "1:1" ? "1:1" : "16:9" },
+              },
+            }),
+          },
+        );
+        if (response.ok) {
+          const parts = (await response.json()).candidates?.[0]?.content?.parts || [];
+          const img = parts.find((p: any) => p.inlineData?.data || p.inline_data?.data);
+          const d = img?.inlineData || img?.inline_data;
+          if (d?.data) {
+            return await finish(b64ToBlob(d.data, d.mimeType || d.mime_type || "image/png"));
+          }
+          errorDetails += "gemini-2.5-flash-image returned no image | ";
         } else {
-          const errText = await response.text();
-          errorDetails += `Gemini Error (${response.status}): ${errText.substring(0, 100)}... | `;
+          errorDetails += `gemini-2.5-flash-image Error (${response.status}): ${(await response.text()).substring(0, 100)}... | `;
         }
       } catch (e: any) {
-        errorDetails += `Gemini Exception: ${e.message} | `;
+        errorDetails += `gemini-2.5-flash-image Exception: ${e.message} | `;
       }
     } else {
       errorDetails += "GEMINI_API_KEY not set | ";
