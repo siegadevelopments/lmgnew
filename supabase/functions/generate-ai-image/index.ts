@@ -123,7 +123,54 @@ STRICT RULES:
       }
     };
 
-    // 1. Try Pollinations AI (High-Definition FLUX model) - Primary to avoid AI tags
+    // 1. Try Gemini image models (best quality; Imagen has been retired). Pro first, then Flash.
+    if (GEMINI_API_KEY) {
+      const b64ToBlob = (b64: string, mime: string) =>
+        new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: mime });
+
+      for (const modelName of ["gemini-3-pro-image", "gemini-3.1-flash-image", "gemini-2.5-flash-image"]) {
+        try {
+          console.log(`Attempting image generation with ${modelName}...`);
+          const imageConfig: Record<string, string> = { aspectRatio: aspect_ratio === "1:1" ? "1:1" : "16:9" };
+          if (modelName === "gemini-3-pro-image") imageConfig.imageSize = "2K";
+          const response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: visualPrompt }] }],
+                generationConfig: { responseModalities: ["IMAGE"], imageConfig },
+              }),
+            },
+          );
+          if (response.ok) {
+            const parts = (await response.json()).candidates?.[0]?.content?.parts || [];
+            const img = parts.find((p: any) => p.inlineData?.data || p.inline_data?.data);
+            const d = img?.inlineData || img?.inline_data;
+            if (d?.data) {
+              const rawBlob = b64ToBlob(d.data, d.mimeType || d.mime_type || "image/png");
+              const finalBlob = no_watermark ? await stripMetadata(rawBlob) : await watermarkImage(rawBlob, author_id);
+              const publicUrl = await saveImage(finalBlob, folder);
+              console.log(`Successfully generated image with ${modelName}`);
+              return new Response(JSON.stringify({ url: publicUrl }), {
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+                status: 200,
+              });
+            }
+            errorDetails += `${modelName} returned no image | `;
+          } else {
+            errorDetails += `${modelName} Error (${response.status}): ${(await response.text()).substring(0, 100)}... | `;
+          }
+        } catch (e: any) {
+          errorDetails += `${modelName} Exception: ${e.message} | `;
+        }
+      }
+    } else {
+      errorDetails += "GEMINI_API_KEY not set | ";
+    }
+
+    // 2. Try Pollinations AI (High-Definition FLUX model) - Primary to avoid AI tags
     try {
       console.log(`Attempting image generation with Pollinations FLUX (Primary)...`);
       const seed = Math.floor(Math.random() * 1000000);
@@ -149,7 +196,7 @@ STRICT RULES:
       errorDetails += `Pollinations AI Exception: ${e.message} | `;
     }
 
-    // 2. Try OpenAI gpt-image-1 (Fallback; DALL-E 3 has been retired)
+    // 3. Try OpenAI gpt-image-1 (Fallback; DALL-E 3 has been retired)
     if (OPENAI_API_KEY) {
       try {
         console.log(`Attempting fallback image generation with OpenAI gpt-image-1...`);
@@ -196,83 +243,6 @@ STRICT RULES:
       }
     } else {
       errorDetails += "OPENAI_API_KEY not set | ";
-    }
-
-    // 3. Try Gemini image models (Imagen 3 has been removed from the API)
-    if (GEMINI_API_KEY) {
-      const finish = async (rawBlob: Blob) => {
-        const finalBlob = no_watermark ? await stripMetadata(rawBlob) : await watermarkImage(rawBlob, author_id);
-        const publicUrl = await saveImage(finalBlob, folder);
-        return new Response(JSON.stringify({ url: publicUrl }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 200,
-        });
-      };
-      const b64ToBlob = (b64: string, mime: string) =>
-        new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: mime });
-
-      // 3a. Imagen 4 (predict API)
-      for (const modelName of ["imagen-4.0-generate-001", "imagen-4.0-fast-generate-001"]) {
-        try {
-          console.log(`Attempting fallback image generation with ${modelName}...`);
-          const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:predict`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
-              body: JSON.stringify({
-                instances: [{ prompt: visualPrompt }],
-                parameters: { sampleCount: 1, aspectRatio: aspect_ratio === "1:1" ? "1:1" : "16:9" },
-              }),
-            },
-          );
-          if (response.ok) {
-            const prediction = (await response.json()).predictions?.[0];
-            if (prediction?.bytesBase64Encoded) {
-              return await finish(b64ToBlob(prediction.bytesBase64Encoded, prediction.mimeType || "image/png"));
-            }
-            errorDetails += `${modelName} returned no image | `;
-          } else {
-            errorDetails += `${modelName} Error (${response.status}): ${(await response.text()).substring(0, 100)}... | `;
-          }
-        } catch (e: any) {
-          errorDetails += `${modelName} Exception: ${e.message} | `;
-        }
-      }
-
-      // 3b. Gemini 2.5 Flash Image (generateContent API)
-      try {
-        console.log("Attempting fallback image generation with gemini-2.5-flash-image...");
-        const response = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: visualPrompt }] }],
-              generationConfig: {
-                responseModalities: ["IMAGE"],
-                imageConfig: { aspectRatio: aspect_ratio === "1:1" ? "1:1" : "16:9" },
-              },
-            }),
-          },
-        );
-        if (response.ok) {
-          const parts = (await response.json()).candidates?.[0]?.content?.parts || [];
-          const img = parts.find((p: any) => p.inlineData?.data || p.inline_data?.data);
-          const d = img?.inlineData || img?.inline_data;
-          if (d?.data) {
-            return await finish(b64ToBlob(d.data, d.mimeType || d.mime_type || "image/png"));
-          }
-          errorDetails += "gemini-2.5-flash-image returned no image | ";
-        } else {
-          errorDetails += `gemini-2.5-flash-image Error (${response.status}): ${(await response.text()).substring(0, 100)}... | `;
-        }
-      } catch (e: any) {
-        errorDetails += `gemini-2.5-flash-image Exception: ${e.message} | `;
-      }
-    } else {
-      errorDetails += "GEMINI_API_KEY not set | ";
     }
 
     throw new Error(`AI generation failed. Details: ${errorDetails}`);
