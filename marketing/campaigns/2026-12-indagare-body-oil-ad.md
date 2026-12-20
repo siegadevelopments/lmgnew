@@ -11,9 +11,9 @@ Paid test for the Indagare Natural Beauty Relax & Nourish Organic Body Oil, runn
 At the default 10% commission LMG keeps $7.40 on a $74 sale. After Stripe fees that leaves about $5.80 on a card sale and about $2.70 on an Afterpay sale. A cold ad that wins a sale for under about $5 is unlikely, so this test is expected to lose money unless one of these is true:
 
 1. **Indagare has a custom commission rate above 10%.** Check Admin > Vendors. Record the rate here: `____`. Break-even per sale = price x rate minus about $1.56 (card fee).
-2. **Indagare agrees to split the ad cost.** `paid-social.md` suggests 50/50 as a starting point. Ask before spending, and record what is agreed here: `____`.
+2. **Indagare agrees to split the ad cost.** Asked on 20 Dec 2026: **Indagare will not co-fund.** LMG pays the full ad cost.
 
-If neither holds, run it as a small learning test only (cap below) or use the Founder's Formula Discovery Kit instead.
+If the commission rate is not above 10%, run it as a small learning test only (cap below) or use the Founder's Formula Discovery Kit instead.
 
 ## Decisions
 
@@ -54,13 +54,13 @@ The copy uses only what the product title and the existing organic post say. Mos
 - No promises about relaxation, sleep, skin results or "calming" effects. The copy describes a ritual, not an outcome.
 - Check "organic" against the vendor's certification or the product label before running it as an ad. The product title says "Organic", and ads face stricter review than organic posts.
 - No discount wording, no shipping or Afterpay line unless reconfirmed on the live checkout.
-- Confirm with Indagare that they can dispatch promptly after Christmas, and tell them the ad starts on 26 Dec.
+- Size confirmed on 20 Dec 2026: the bottle is 100 mL. Still confirm with Indagare that they can dispatch promptly after Christmas, and tell them the ad starts on 26 Dec.
 
 ## Image
 
 Made on 20 Dec 2026: `public/marketing/2026-12/indagare-body-oil-price.jpg` (1080 x 1350). It is the vendor's shop packshot (`.../products/c9d336ba-d26a-4622-9f7a-d27e91657da9/1794532703696_Body_Oil_Shop.jpg`, white background, no watermark) scaled onto a white canvas, with a dark green band reading **Body Oil, $74** over **A slow end to the year**. The price is on the image because its absence was the likely cause of the November result. Placements: Facebook Feed and Instagram Feed only, so the band is not cropped.
 
-The bottle label reads "18 pristine botanical oils, 100% natural, 100 ML". The ad copy does not repeat those claims. The product URL ends in `-320`, which does not match the 100 mL on the bottle, so confirm the size and that the $74 price is for this bottle before launch. Put the image on R2 if you want a public URL (the November images were hosted at `https://media.lifestylemedicinegateway.com/marketing/2026-11/`).
+The bottle label reads "18 pristine botanical oils, 100% natural, 100 ML". The ad copy does not repeat those claims. The product URL ends in `-320`, which does not match the 100 mL on the bottle, the size is confirmed as 100 mL (20 Dec 2026). Confirm the $74 price is for this bottle before launch. Put the image on R2 if you want a public URL (the November images were hosted at `https://media.lifestylemedicinegateway.com/marketing/2026-11/`).
 
 ## Ads Manager setup
 

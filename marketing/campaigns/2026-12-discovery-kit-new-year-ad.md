@@ -7,6 +7,10 @@ Paid test for the Founder's Formula Best Sellers Discovery Kit, running after Ch
 - **Why this product:** Founder's Formula pays 25% commission, so break-even is about $18 a sale (the same figure as the November plan). Under-$50 products from other vendors earn about $1 to $5 a sale at the default 10%, which no cold ad can beat.
 - **Why this audience first:** AddToCart is now Active in Events Manager (6 events seen on 20 Dec, some probably test clicks) and the November cold ad got no add to carts. Start with people who have already viewed a product page.
 
+## What the November Kit ad did (Ads Manager export, 20 Nov to 19 Dec 2026)
+
+Ad set `Cold | AU | Advantage+ | Kit` ran 27 Nov to 2 Dec (completed): $49.83 spent, 3,647 impressions, 2,907 reach, 95 view content results at $0.52 each. The export shows no add to cart or purchase result. No Sales (Add to Cart) campaign appears in the export, so it was never run, and the 6 add-to-cart events in Events Manager are probably tests. Nothing is running now. Spend to date is about $180 ($130.23 plus $49.83) of the $800 cap. A cold Kit ad has now produced about 350 cheap visits and no add to carts, so this plan keeps retargeting first and treats any cold ad set as optional.
+
 ## Decisions
 
 | | |
