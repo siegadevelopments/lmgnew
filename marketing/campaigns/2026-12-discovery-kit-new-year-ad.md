@@ -57,7 +57,7 @@ Option A is recommended. Both lead with the price so it shows before "See more".
 
 ## Image
 
-The existing `public/marketing/2026-11/best-sellers-discovery-kit-price.jpg` has a price band reading "A gift under $100". That is a Christmas line and does not fit this angle. Make a new version (1080 x 1350, same layout) with the band reading **5 minis, $89** over **Try five before you commit**, and save it as `public/marketing/2026-12/best-sellers-discovery-kit-newyear.jpg`. Keep the price in the image, since the price sitting behind "See more" was the likely cause of the November result. Placements stay Facebook Feed and Instagram Feed only so the band is not cropped.
+Made on 20 Dec 2026: `public/marketing/2026-12/best-sellers-discovery-kit-newyear.jpg` (1080 x 1350). It reuses the November base photo (`public/marketing/2026-11/best-sellers-discovery-kit.jpg`) with a new dark green band reading **5 minis, $89** over **Try five before you commit**, in place of the Christmas line "A gift under $100". The price stays on the image, since its absence was the likely cause of the November result. Placements: Facebook Feed and Instagram Feed only, so the band is not cropped. Before launch, check the five bottles match the real kit contents and packaging, since the photo looks staged and may be a generated image.
 
 ## Ads Manager setup
 
