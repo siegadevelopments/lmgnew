@@ -183,6 +183,20 @@ describe("computeRefundReversals", () => {
     expect(net).toBe(0);
   });
 
+  it("a dispute after a partial refund reverses only what the vendor still holds", () => {
+    const first = computeRefundReversals("o1", earned, 699, 233, 0); // refunded 233c
+    const after = [...earned, ...first.map((r) => ({ vendor_id: r.vendor_id, amount: r.amount, platform_fee: r.platform_fee }))];
+    const dispute = computeRefundReversals("o1", after, 699, 699, 233); // full-charge dispute
+    const net = after.reduce((s, r) => s + Math.round(r.amount * 100), 0) + Math.round(dispute[0].amount * 100);
+    expect(net).toBe(0);
+  });
+
+  it("a refund after a full dispute reverses nothing more", () => {
+    const first = computeRefundReversals("o1", earned, 699, 699, 0);
+    const after = [...earned, ...first.map((r) => ({ vendor_id: r.vendor_id, amount: r.amount, platform_fee: r.platform_fee }))];
+    expect(computeRefundReversals("o1", after, 699, 300, 0)).toEqual([]);
+  });
+
   it("only uses statuses the table allows", () => {
     for (const r of computeRefundReversals("o1", earned, 699, 699, 0)) expect(["pending", "paid"]).toContain(r.status);
   });
