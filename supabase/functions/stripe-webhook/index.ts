@@ -66,17 +66,8 @@ async function attempt(label: string, fn: () => Promise<unknown>) {
   }
 }
 
-/**
- * charge.refunded: reverse the vendors' share of what was refunded and update the order.
- * Stripe sends the charge's cumulative amount_refunded; orders.refunded_cents records how much
- * this order has already reversed, so replays and repeated partial refunds never double-count.
- */
-async function handleRefund(charge: Stripe.Charge): Promise<Response> {
-  const supabaseAdmin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
-  const paymentIntent = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
-  if (!paymentIntent) return json({ received: true, refund: "no payment intent" });
-
-  // Orders created by this version store the payment intent; older ones are found via Stripe.
+/** Finds the order for a payment intent. Orders made by this version store it; older ones are matched via Stripe. */
+async function findOrderByPaymentIntent(supabaseAdmin: any, paymentIntent: string) {
   let { data: order, error } = await supabaseAdmin.from("orders").select("*").eq("stripe_payment_intent", paymentIntent).maybeSingle();
   if (error) throw error;
   if (!order) {
@@ -88,6 +79,20 @@ async function handleRefund(charge: Stripe.Charge): Promise<Response> {
       if (order) await supabaseAdmin.from("orders").update({ stripe_payment_intent: paymentIntent }).eq("id", order.id);
     }
   }
+  return order;
+}
+
+/**
+ * charge.refunded: reverse the vendors' share of what was refunded and update the order.
+ * Stripe sends the charge's cumulative amount_refunded; orders.refunded_cents records how much
+ * this order has already reversed, so replays and repeated partial refunds never double-count.
+ */
+async function handleRefund(charge: Stripe.Charge): Promise<Response> {
+  const supabaseAdmin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+  const paymentIntent = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+  if (!paymentIntent) return json({ received: true, refund: "no payment intent" });
+
+  const order = await findOrderByPaymentIntent(supabaseAdmin, paymentIntent);
   // Not one of our checkout orders (or it was never fulfilled): nothing to reverse.
   if (!order) return json({ received: true, refund: "no matching order" });
 
@@ -180,6 +185,80 @@ async function handleRefund(charge: Stripe.Charge): Promise<Response> {
   } catch (err) {
     // Release the claim so Stripe's retry reverses it.
     await supabaseAdmin.from("orders").update({ refunded_cents: previous }).eq("id", order.id).eq("refunded_cents", total);
+    throw err;
+  }
+}
+
+/**
+ * charge.dispute.created: a chargeback pulls the money back from LMG, so the vendors' share of
+ * the disputed amount is reversed straight away, exactly like a refund. orders.disputed_cents
+ * records how much a dispute has already reversed (replays can't double-count), and the cap
+ * counts refunds too, so refund + dispute together never reverse more than the charge.
+ * If the dispute is later won, an admin restores the vendor's earnings by hand.
+ */
+async function handleDisputeCreated(dispute: Stripe.Dispute): Promise<Response> {
+  const supabaseAdmin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+  const chargeId = typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id;
+  if (!chargeId) return json({ received: true, dispute: "no charge" });
+  const charge = await stripe.charges.retrieve(chargeId);
+  const paymentIntent = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+  if (!paymentIntent) return json({ received: true, dispute: "no payment intent" });
+
+  const order = await findOrderByPaymentIntent(supabaseAdmin, paymentIntent);
+  if (!order) return json({ received: true, dispute: "no matching order" });
+
+  const refunded: number = order.refunded_cents ?? 0;
+  const previous: number = order.disputed_cents ?? 0;
+  const disputed = Math.min(dispute.amount, charge.amount);
+  if (disputed <= previous) return json({ received: true, dispute: "already recorded" });
+
+  // Claim this amount first, conditionally, so two deliveries can't both reverse it.
+  const { data: claimed, error: claimError } = await supabaseAdmin
+    .from("orders")
+    .update({ disputed_cents: disputed })
+    .eq("id", order.id)
+    .eq("disputed_cents", previous)
+    .select("id");
+  if (claimError) throw claimError;
+  if (!claimed || claimed.length === 0) return json({ received: true, dispute: "handled by another delivery" });
+
+  try {
+    const { data: earnings, error: earningsError } = await supabaseAdmin
+      .from("vendor_earnings")
+      .select("vendor_id, amount, platform_fee")
+      .eq("order_id", order.id);
+    if (earningsError) throw earningsError;
+
+    // Only the part not already reversed by a refund is new; the reversal itself is capped at what
+    // each vendor still holds.
+    const alreadyReversed = Math.min(charge.amount, refunded + previous);
+    const reversedAfter = Math.min(charge.amount, refunded + disputed);
+    const reversals = computeRefundReversals(order.id, (earnings ?? []).map((e: any) => ({
+      vendor_id: e.vendor_id, amount: Number(e.amount), platform_fee: Number(e.platform_fee),
+    })), charge.amount, reversedAfter, alreadyReversed);
+    if (reversals.length > 0) {
+      const { error: insertError } = await supabaseAdmin.from("vendor_earnings").insert(reversals as any);
+      if (insertError) throw insertError;
+    }
+
+    await attempt("Admin dispute notification", async () => {
+      const { error: notifError } = await supabaseAdmin.from("notifications").insert({
+        recipient_role: "admin",
+        type: "order",
+        title: `⚠️ Dispute on order #${String(order.id).substring(0, 8)}`,
+        message: `$${(disputed / 100).toFixed(2)} disputed (${dispute.reason}). Vendor earnings reversed. Respond in the Stripe Dashboard before the evidence deadline.`,
+        link: "/admin?tab=orders",
+        metadata: { order_id: order.id, dispute_id: dispute.id, disputed: disputed / 100 },
+        read: false,
+      });
+      if (notifError) throw notifError;
+    });
+
+    console.log(`Dispute ${dispute.id} of ${disputed} cents recorded for order ${order.id}`);
+    return json({ received: true, dispute: "recorded", reversals: reversals.length });
+  } catch (err) {
+    // Release the claim so Stripe's retry reverses it.
+    await supabaseAdmin.from("orders").update({ disputed_cents: previous }).eq("id", order.id).eq("disputed_cents", disputed);
     throw err;
   }
 }
@@ -284,6 +363,9 @@ Deno.serve(async (req: Request) => {
   try {
     if (event.type === "charge.refunded") {
       return await handleRefund(event.data.object as Stripe.Charge);
+    }
+    if (event.type === "charge.dispute.created") {
+      return await handleDisputeCreated(event.data.object as Stripe.Dispute);
     }
     if (event.type === "checkout.session.expired") {
       return await handleExpired(event.data.object as Stripe.Checkout.Session);
