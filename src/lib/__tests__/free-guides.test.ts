@@ -45,6 +45,12 @@ describe("sign-up wiring", () => {
     expect(popup).not.toMatch(/from\("newsletter_subscribers"\)/);
     expect(popup).toMatch(/name="website"/);
   });
+  it.each(["src/components/Footer.tsx", "src/components/NewsletterSection.tsx"])("%s signs up through the server", (file) => {
+    // A browser upsert needs UPDATE rights under RLS, which only admins have.
+    const src = read(file);
+    expect(src).toMatch(/fetch\("\/api\/subscribe"/);
+    expect(src).not.toMatch(/from\("newsletter_subscribers"\)/);
+  });
   it("the endpoint validates email, throttles and treats the honeypot as a bot", () => {
     const api = read("app/api/subscribe/route.ts");
     expect(api).toMatch(/EMAIL_RE\.test\(email\)/);
