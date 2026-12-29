@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
 import {
   Dialog,
   DialogContent,
@@ -41,12 +40,15 @@ export function NewsletterSection() {
 
     setIsLoading(true);
 
-    const { error } = await supabase
-      .from("newsletter_subscribers")
-      .upsert({ email, full_name: name } as any, { onConflict: "email" });
+    const res = await fetch("/api/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, name, website: honeypot }),
+    }).catch(() => null);
 
-    if (error) {
-      toast.error(error.message || "Failed to subscribe");
+    if (!res?.ok) {
+      const data = await res?.json().catch(() => null);
+      toast.error(data?.error || "Failed to subscribe. Please try again.");
     } else {
       setSubmitted(true);
       setOpen(false);

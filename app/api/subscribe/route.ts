@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/server-admin";
 import { freeGuidePath, freeGuides, welcomeEmail } from "@/lib/free-guides";
 
-// Newsletter sign-up (the site popup). Saves the subscriber with the service role (the browser
+// Public newsletter sign-up (site popup, footer and newsletter section). Saves the subscriber with the service role (the browser
 // could insert but not update, so re-subscribing an existing address failed) and emails the free
 // guide when one is offered. A hidden "website" field catches simple bots.
 
@@ -17,6 +17,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
   const email = String(body?.email ?? "").trim().toLowerCase();
+  const name = typeof body?.name === "string" ? body.name.trim().slice(0, 100) : "";
   const guideSlug = typeof body?.guide === "string" && freeGuides[body.guide] ? body.guide : null;
   const guideUrl = guideSlug ? freeGuidePath(guideSlug) : null;
 
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
     const db = getAdminSupabase();
     const { data: existing } = await db.from("newsletter_subscribers").select("id").eq("email", email).maybeSingle();
     if (!existing) {
-      const { error } = await db.from("newsletter_subscribers").insert({ email });
+      const { error } = await db.from("newsletter_subscribers").insert({ email, full_name: name || null });
       if (error && error.code !== "23505") throw error;
     }
 
