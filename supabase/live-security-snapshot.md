@@ -48,7 +48,7 @@ roles that need it: Supabase grants new public functions to `anon` by default.
 
 ## Triggers
 
-- `order_items`: on_new_order_item (notify_vendor_of_new_order), on_order_item_notification (handle_order_item_notifications)
+- `order_items`: on_order_item_notification (handle_order_item_notifications; status updates only since `20261231_order_status_emails_vault_key.sql`), trg_protect_order_item_columns
 - `profiles`: trg_prevent_admin_self_promotion, update_profiles_updated_at
 - `vendor_profiles`: trg_generate_vendor_slug, update_vendor_profiles_updated_at (+ trg_protect_vendor_admin_columns)
 - `updated_at` triggers on articles, categories, orders, products, recipes, reviews
