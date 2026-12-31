@@ -38,6 +38,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { replyMailto } from "../../../supabase/functions/_shared/contact-reply";
 
 interface Conversation {
   id: string;
@@ -752,7 +753,7 @@ export function AdminMessagesTab() {
                     <div className="flex gap-2 shrink-0">
                       <Button asChild variant="outline" size="sm" className="h-8 text-xs">
                         <a
-                          href={`mailto:${encodeURIComponent(msg.email).replace(/%40/g, "@")}?subject=${encodeURIComponent(`Re: ${msg.subject}`)}`}
+                          href={replyMailto(msg.email, msg.subject)}
                           onClick={() => !msg.read && markContactRead(msg.id)}
                         >
                           <Mail className="h-3.5 w-3.5 mr-1" /> Reply
