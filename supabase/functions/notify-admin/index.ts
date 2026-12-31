@@ -1,4 +1,5 @@
 import { requireWebhookSecret, escapeHtml } from "../_shared/auth.ts";
+import { replyAddress } from "../_shared/contact-reply.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const ADMIN_EMAIL = "info@lifestylemedicinegateway.com";
@@ -45,8 +46,7 @@ Deno.serve(async (req: Request) => {
     } else if (table === "contact_messages" && type === "INSERT") {
       // Lets "Reply" in the inbox reach the sender. Only a single well-formed address is used, so a
       // mistyped one can't make Resend reject the whole notification.
-      const email = String(record.email ?? "").trim();
-      if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) replyTo = email;
+      replyTo = replyAddress(record.email);
       subject = `New Contact Message: ${String(record.subject ?? "").replace(/[\r\n]+/g, " ")}`;
       html = `
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
