@@ -26,6 +26,7 @@ Deno.serve(async (req: Request) => {
 
     let subject = "";
     let html = "";
+    let replyTo: string | undefined;
 
     if (table === "profiles" && type === "INSERT") {
       subject = `New Registration: ${escapeHtml(record.full_name || "New User")}`;
@@ -42,6 +43,10 @@ Deno.serve(async (req: Request) => {
         </div>
       `;
     } else if (table === "contact_messages" && type === "INSERT") {
+      // Lets "Reply" in the inbox reach the sender. Only a single well-formed address is used, so a
+      // mistyped one can't make Resend reject the whole notification.
+      const email = String(record.email ?? "").trim();
+      if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) replyTo = email;
       subject = `New Contact Message: ${String(record.subject ?? "").replace(/[\r\n]+/g, " ")}`;
       html = `
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
@@ -71,6 +76,7 @@ Deno.serve(async (req: Request) => {
           to: [ADMIN_EMAIL],
           subject,
           html,
+          reply_to: replyTo,
         }),
       });
     }
