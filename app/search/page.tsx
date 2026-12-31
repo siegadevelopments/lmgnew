@@ -514,7 +514,7 @@ function SearchContent() {
                           </div>
                           <div className="grid gap-4 sm:grid-cols-2">
                             {results.guides.slice(0, 6).map((guide) => (
-                              <GuideRow key={guide.slug} guide={guide} />
+                              <GuideRow key={guide.href} guide={guide} />
                             ))}
                           </div>
                         </section>
@@ -643,7 +643,7 @@ function SearchContent() {
                   {activeTab === "guides" && (
                     <div className="grid gap-4 sm:grid-cols-2">
                       {results.guides.map((guide) => (
-                        <GuideRow key={guide.slug} guide={guide} />
+                        <GuideRow key={guide.href} guide={guide} />
                       ))}
                     </div>
                   )}
@@ -932,7 +932,7 @@ function AnecdoteCard({ anecdote }: { anecdote: any }) {
 function GuideRow({ guide }: { guide: any }) {
   return (
     <Link
-      href={`/guides/${guide.slug}`}
+      href={guide.href}
       className="group flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 transition-all hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 h-full"
     >
       <div>

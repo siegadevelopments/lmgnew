@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -499,7 +499,8 @@ const guideMatches: GuideMatch[] = [
 export const allGuides = guideMatches.map((match) => ({
   title: match.problem,
   description: `Solutions: ${match.solutions.map(s => s.name).join(", ")}. Vendor: ${match.vendor.name}`,
-  slug: match.solutions[0]?.slug || "",
+  // These topics have no page of their own: search results open this list filtered to the topic.
+  href: `/guides?q=${encodeURIComponent(match.problem)}`,
   category: match.category,
   icon: "🔍",
 }));
@@ -507,6 +508,12 @@ export const allGuides = guideMatches.map((match) => ({
 export default function GuidesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
+
+  // Read ?q= after mount so the page can still be prerendered.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setSearchQuery(q);
+  }, []);
 
   const filteredMatches = guideMatches.filter((match) => {
     const matchesSearch =
