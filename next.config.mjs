@@ -106,9 +106,6 @@ const nextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     unoptimized: false,
   },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   poweredByHeader: false,
   compress: true,
   transpilePackages: ['react-quill-new', 'dompurify'],
