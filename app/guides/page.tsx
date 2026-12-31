@@ -48,13 +48,13 @@ const guideMatches: GuideMatch[] = [
       {
         name: "ParaTox - Parasite and Worm Cleanse",
         type: "product",
-        slug: "paratox-parasite-and-worm-cleanse",
+        slug: "paratox-parasite-and-worm-cleanse-137",
         bullets: ["Comprehensive gut health support", "Step-by-step detoxification plan"],
       },
       {
         name: "Qenda Ultimate Fibre - Bowel & Parasite Cleanse",
         type: "product",
-        slug: "qenda-ultimate-fibre-bowel-parasite-cleanse",
+        slug: "qenda-ultimate-fibre-bowel-parasite-cleanse-580",
         bullets: ["Supports bowel maintenance", "Rich in dietary fibre"],
       }
     ],
@@ -73,13 +73,13 @@ const guideMatches: GuideMatch[] = [
       {
         name: "Mind Your Gut Health",
         type: "product",
-        slug: "mind-your-gut-health",
+        slug: "mind-your-gut-health-484",
         bullets: ["Digestive enzymes", "Probiotic support", "Essential trace nutrients for gut lining"],
       },
       {
         name: "Kombucha Starter",
         type: "product",
-        slug: "kombucha-starter",
+        slug: "kombucha-starter-0",
         bullets: ["Naturally fermented probiotics", "Support daily microbiome diversity"],
       }
     ],
@@ -95,9 +95,9 @@ const guideMatches: GuideMatch[] = [
     problem: "Nutritional Deficiencies",
     category: "Healthy Ageing & Longevity",
     solutions: [
-      { name: "Colloidal Silver", type: "product", slug: "colloidal-silver", bullets: ["Enhanced nutrient absorption support"] },
-      { name: "Magnesium Oil Spray", type: "product", slug: "magnesium-oil-spray", bullets: ["Broad-spectrum mineral blend"] },
-      { name: "Turmeric Latte`100g", type: "product", slug: "turmeric-latte-100g", bullets: ["Targeted health supplementation"] }
+      { name: "Colloidal Silver", type: "product", slug: "colloidal-silver-506", bullets: ["Enhanced nutrient absorption support"] },
+      { name: "Magnesium Oil Spray", type: "product", slug: "magnesium-oil-spray-740", bullets: ["Broad-spectrum mineral blend"] },
+      { name: "Turmeric Latte`100g", type: "product", slug: "dirty-turmeric-latte-128", bullets: ["Targeted health supplementation"] }
     ],
     vendor: {
       name: "Daniella Hogarth Energy & Wellness",
@@ -114,7 +114,7 @@ const guideMatches: GuideMatch[] = [
       {
         name: "Revive Tonic",
         type: "product",
-        slug: "revive-tonic",
+        slug: "revive-tonic-472",
         bullets: ["Essential fatty acids for brain function", "Supports cognitive clarity and memory"],
       }
     ],
@@ -133,7 +133,7 @@ const guideMatches: GuideMatch[] = [
       {
         name: "Beef Bone Broth",
         type: "product",
-        slug: "beef-bone-broth",
+        slug: "beef-bone-broth-594",
         bullets: ["Cardiovascular cell support", "High-quality essential fatty acids (EFAs)"],
       }
     ],
@@ -230,9 +230,9 @@ const guideMatches: GuideMatch[] = [
     problem: "Stress & Emotional Overload",
     category: "Stress & Mental Wellness",
     solutions: [
-      { name: "Reiki & Energy Healing Sessions", type: "service", slug: "therapeutic-massage-114", bullets: ["Restores balance to your nervous system", "Releases stored emotional blocks"] },
-      { name: "Sound Healing & Somatic Massage", type: "service", slug: "therapeutic-massage-114", bullets: ["Deep physical relaxation and sound vibration integration"] },
-      { name: "Breathwork Sessions", type: "service", slug: "therapeutic-massage-114", bullets: ["Guided breathing to regulate cortisol and anxiety"] }
+      { name: "Reiki & Energy Healing Sessions", type: "service", bullets: ["Restores balance to your nervous system", "Releases stored emotional blocks"] },
+      { name: "Sound Healing & Somatic Massage", type: "service", bullets: ["Deep physical relaxation and sound vibration integration"] },
+      { name: "Breathwork Sessions", type: "service", bullets: ["Guided breathing to regulate cortisol and anxiety"] }
     ],
     vendor: {
       name: "Daniella Hogarth Energy & Wellness",
@@ -247,8 +247,8 @@ const guideMatches: GuideMatch[] = [
     problem: "Anxiety",
     category: "Stress & Mental Wellness",
     solutions: [
-      { name: "Breathwork & Somatic Therapy", type: "service", slug: "therapeutic-massage-114", bullets: ["Release chronic bodily tension", "Calms hyperactive nervous systems"] },
-      { name: "Reiki & Emotional Release Work", type: "service", slug: "therapeutic-massage-114", bullets: ["Intuitive energetic block clearing", "Promotes peace and inner safety"] }
+      { name: "Breathwork & Somatic Therapy", type: "service", bullets: ["Release chronic bodily tension", "Calms hyperactive nervous systems"] },
+      { name: "Reiki & Emotional Release Work", type: "service", bullets: ["Intuitive energetic block clearing", "Promotes peace and inner safety"] }
     ],
     vendor: {
       name: "Daniella Hogarth Energy & Wellness",
@@ -262,9 +262,9 @@ const guideMatches: GuideMatch[] = [
     problem: "Trauma Recovery",
     category: "Stress & Mental Wellness",
     solutions: [
-      { name: "Somatic Bodywork & NLP", type: "service", slug: "therapeutic-massage-114", bullets: ["Rewire subconscious patterns and body responses"] },
-      { name: "Energy Healing", type: "service", slug: "therapeutic-massage-114", bullets: ["Safe environment to process deep emotional events"] },
-      { name: "Plant Medicine Retreats Integration", type: "service", slug: "therapeutic-massage-114", bullets: ["Structured professional integration therapy"] }
+      { name: "Somatic Bodywork & NLP", type: "service", bullets: ["Rewire subconscious patterns and body responses"] },
+      { name: "Energy Healing", type: "service", bullets: ["Safe environment to process deep emotional events"] },
+      { name: "Plant Medicine Retreats Integration", type: "service", bullets: ["Structured professional integration therapy"] }
     ],
     vendor: {
       name: "Daniella Hogarth Energy & Wellness",
@@ -275,8 +275,8 @@ const guideMatches: GuideMatch[] = [
     problem: "Women's Wellness",
     category: "Women's Wellness & Hormones",
     solutions: [
-      { name: "Women's Healing Circles", type: "service", slug: "therapeutic-massage-114", bullets: ["Communal healing and heart-centered sharing"] },
-      { name: "Emotional Wellness Programs", type: "service", slug: "therapeutic-massage-114", bullets: ["Guided programs to support lifecycle changes"] },
+      { name: "Women's Healing Circles", type: "service", bullets: ["Communal healing and heart-centered sharing"] },
+      { name: "Emotional Wellness Programs", type: "service", bullets: ["Guided programs to support lifecycle changes"] },
       { name: "Set of 4 Organic Cotton Castor Oil Pads - Reusable Insert for Castor Oil Pads", type: "product", slug: "set-of-4-organic-cotton-castor-oil-pads-reusable-insert-for-castor-oil-wraps-copy", bullets: ["Perfect for hormone balance and liver packs"] },
       { name: "Moisturise, Soothe & Relax Bundle", type: "product", slug: "castor-oil-waist-wrap-roller-bundle", bullets: ["Castor oil waist wrap and rose quartz roller"] }
     ],
@@ -296,7 +296,6 @@ const guideMatches: GuideMatch[] = [
       {
         name: "Neurodivergent Peer Support Groups & Somatic Sessions",
         type: "service",
-        slug: "therapeutic-massage-114",
         bullets: ["Validation and somatic regulation strategies in a neuro-affirming space"],
       }
     ],
@@ -312,7 +311,7 @@ const guideMatches: GuideMatch[] = [
       {
         name: "Organic Castor Oil 300ml",
         type: "product",
-        slug: "organic-castor-oil-300ml",
+        slug: "organic-castor-oil-821",
         bullets: ["Premium hair growth formulation", "Rosemary oil based"],
       }
     ],
@@ -328,7 +327,7 @@ const guideMatches: GuideMatch[] = [
       {
         name: "Organic Castor Oil 300ml",
         type: "product",
-        slug: "organic-castor-oil-300ml",
+        slug: "organic-castor-oil-821",
         bullets: ["Combats postpartum telogen effluvium", "Fortifies root health and speeds growth"],
       }
     ],
@@ -344,7 +343,7 @@ const guideMatches: GuideMatch[] = [
       {
         name: "Organic Face Cream 120ml",
         type: "product",
-        slug: "organic-face-cream-120ml",
+        slug: "organic-face-cream-823",
         bullets: ["Reduces hormone-related hair thinning and breakage"],
       }
     ],
@@ -360,7 +359,7 @@ const guideMatches: GuideMatch[] = [
     problem: "Ageing Skin",
     category: "Skin, Hair & Beauty",
     solutions: [
-      { name: "Organic Face Cream 120ml", type: "product", slug: "organic-face-cream-120ml", bullets: ["Locks in natural moisture", "Reduces look of fine lines without chemical fillers"] },
+      { name: "Organic Face Cream 120ml", type: "product", slug: "organic-face-cream-823", bullets: ["Locks in natural moisture", "Reduces look of fine lines without chemical fillers"] },
       { name: "Pure Organic Tallow Balm - Unscented 60 mL", type: "product", slug: "pure-organic-tallow-balm", bullets: ["Deep nourishing extracts"] }
     ],
     vendor: {
@@ -375,7 +374,7 @@ const guideMatches: GuideMatch[] = [
     problem: "Dry Skin",
     category: "Skin, Hair & Beauty",
     solutions: [
-      { name: "Organic Face Cream 120ml", type: "product", slug: "organic-face-cream-120ml", bullets: ["Intense organic hydration for sensitive skin types"] },
+      { name: "Organic Face Cream 120ml", type: "product", slug: "organic-face-cream-823", bullets: ["Intense organic hydration for sensitive skin types"] },
       { name: "Pure Organic Tallow Balm - Unscented 60 mL", type: "product", slug: "pure-organic-tallow-balm", bullets: ["Repairs dry and cracked hands"] }
     ],
     vendor: {
@@ -387,7 +386,7 @@ const guideMatches: GuideMatch[] = [
     problem: "Natural Skin Care",
     category: "Skin, Hair & Beauty",
     solutions: [
-      { name: "Organic Face Cream 120ml", type: "product", slug: "organic-face-cream-120ml", bullets: ["Toxin-free, plant-derived skincare"] }
+      { name: "Organic Face Cream 120ml", type: "product", slug: "organic-face-cream-823", bullets: ["Toxin-free, plant-derived skincare"] }
     ],
     vendor: {
       name: "Daniella Hogarth Energy & Wellness",
