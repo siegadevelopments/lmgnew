@@ -750,6 +750,14 @@ export function AdminMessagesTab() {
                     </div>
 
                     <div className="flex gap-2 shrink-0">
+                      <Button asChild variant="outline" size="sm" className="h-8 text-xs">
+                        <a
+                          href={`mailto:${encodeURIComponent(msg.email).replace(/%40/g, "@")}?subject=${encodeURIComponent(`Re: ${msg.subject}`)}`}
+                          onClick={() => !msg.read && markContactRead(msg.id)}
+                        >
+                          <Mail className="h-3.5 w-3.5 mr-1" /> Reply
+                        </a>
+                      </Button>
                       {!msg.read && (
                         <Button variant="default" size="sm" onClick={() => markContactRead(msg.id)} className="h-8 text-xs">
                           Mark Read
