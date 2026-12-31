@@ -12,8 +12,7 @@ Before calling any code change finished:
 3. The relevant checklist in §7 has been walked through.
 4. Anything you could not test (live Supabase, Stripe, Buffer, etc.) is stated explicitly in the PR/summary.
 
-> `next.config.mjs` sets `typescript.ignoreBuildErrors: true`, so **`next build` does not type-check**.
-> Always run `npm run typecheck` separately. `npm run lint` currently crashes (ESLint/ajv dependency
+> `next build` fails on type errors. `npm run lint` currently crashes (ESLint/ajv dependency
 > error) — fix that before relying on it.
 
 ## 2. Authentication & authorization (most important)
@@ -66,7 +65,7 @@ Rules:
 ### 6.1 Commands
 
 ```bash
-npm run typecheck    # tsc --noEmit (the build does NOT type-check)
+npm run typecheck    # tsc --noEmit
 npm run test         # vitest unit/security tests (src/**/*.test.ts)
 npm run build        # production build
 npm run audit:prod   # npm audit, fails on high/critical
@@ -147,6 +146,6 @@ Edge Functions import `supabase/functions/_shared/auth.ts`; deploy the whole `su
 - `process-inbound-email` inserts content authored by a hard-coded system user id and feeds email text to an LLM — review for prompt-injection and auto-publish status (should land as **draft**).
 - Edge Functions use `Access-Control-Allow-Origin: *`; restrict to the site origin where browsers are the only callers.
 - Per-user rate limiting for AI endpoints (`generate-ai-content`, `generate-ai-image`, `ai-chat`) — current limiter is per-instance and best effort.
-- `ESLint` crashes (dependency issue); `ignoreBuildErrors` is on. Fix both, then add lint to `verify`.
+- `ESLint` crashes (dependency issue). Fix it, then add lint to `verify`.
 - Root-level scratch files (`test-*.mjs`, `response.html`, `scratch/`) should be reviewed and removed or git-ignored; scan git history for committed secrets (e.g. `gitleaks detect`).
 - Stripe webhook and `create-checkout-session` were **not** audited in depth — do this next (signature check, server-side price lookup, idempotency).
